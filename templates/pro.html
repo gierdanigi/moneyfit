@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% load moneyfit_tags %}
+{% block title %}PRO · MoneyFit{% endblock %}
+{% block content %}
+<!-- 헤더 -->
+<div class="mb-4">
+    <span class="page-eyebrow" style="color:#A855F7;">MONEYFIT PRO</span>
+    <h1 class="page-title">👑 프리미엄 기능</h1>
+    <p class="page-desc">함께 관리하고, 더 깊이 분석해요</p>
+</div>
+
+<!-- 메인 PRO 배너 -->
+<div class="pro-banner mb-5">
+    <div class="pro-shimmer"></div>
+    <div style="position:relative; z-index:1;">
+        <div style="font-size:11px; color:#FCD34D; letter-spacing:2px; font-weight:bold;">PREMIUM</div>
+        <div style="font-size:24px; font-weight:bold; margin-top:6px;">월 9,900원</div>
+        <div style="font-size:12px; opacity:0.9; margin-top:4px;">7일 무료 체험 가능</div>
+        <div style="display:flex; gap:6px; margin-top:14px; flex-wrap:wrap;">
+            <span class="pro-chip">👨‍👩‍👧 가족 공유</span>
+            <span class="pro-chip">💑 연인 공유</span>
+            <span class="pro-chip">📈 주식 AI</span>
+            <span class="pro-chip">💬 무제한 챗봇</span>
+        </div>
+    </div>
+</div>
+
+<!-- 1. 가족 자산 공유 -->
+<div class="pro-section mb-4">
+    <div class="pro-section-header">
+        <div class="pro-icon" style="background:linear-gradient(135deg, #FBBF24, #F59E0B);">👨‍👩‍👧</div>
+        <div style="flex:1;">
+            <div class="pro-section-title">가족 자산 공유</div>
+            <div class="pro-section-sub">함께 살림하는 우리 집 한눈에</div>
+        </div>
+        <span class="pro-badge">PRO</span>
+    </div>
+
+    <div class="card mt-4">
+        <div class="text-xs text-muted mb-3">우리 가족 이번 달 지출</div>
+        <div style="font-size:22px; font-weight:bold; color:var(--gray-900);">{{ pro_data.family_share.total_spent|won }}</div>
+        <div class="text-xs text-muted">공동 예산 {{ pro_data.family_share.shared_budget|won }} 중</div>
+
+        <div style="margin-top:14px;">
+            {% for m in pro_data.family_share.members %}
+            <div style="display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--gray-100);">
+                <div style="width:36px; height:36px; border-radius:50%; background:{{ m.color }}; display:flex; align-items:center; justify-content:center; color:white; font-weight:bold; font-size:13px;">
+                    {{ m.name|slice:":1" }}
+                </div>
+                <div style="flex:1; min-width:0;">
+                    <div style="font-weight:600; font-size:13px;">{{ m.name }}</div>
+                    <div class="text-xs text-muted">{{ m.role }}</div>
+                </div>
+                <div style="font-weight:bold; font-size:13px;">{{ m.monthly_spent|won_short }}</div>
+            </div>
+            {% endfor %}
+        </div>
+        <button class="btn btn-secondary btn-block" style="margin-top:14px;">+ 가족 초대하기</button>
+    </div>
+</div>
+
+<!-- 2. 연인 공유 -->
+<div class="pro-section mb-4">
+    <div class="pro-section-header">
+        <div class="pro-icon" style="background:linear-gradient(135deg, #EC4899, #BE185D);">💑</div>
+        <div style="flex:1;">
+            <div class="pro-section-title">연인과 공동 관리</div>
+            <div class="pro-section-sub">데이트 통장·공동 목표 만들기</div>
+        </div>
+        <span class="pro-badge">PRO</span>
+    </div>
+
+    <div class="card mt-4">
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:12px;">
+            <div style="width:32px; height:32px; border-radius:50%; background:#EC4899; display:flex; align-items:center; justify-content:center; color:white; font-size:14px;">💕</div>
+            <div>
+                <div style="font-weight:600; font-size:13px;">{{ pro_data.couple_share.partner_name }}</div>
+                <div class="text-xs text-muted">{{ pro_data.couple_share.data_visibility }}</div>
+            </div>
+        </div>
+
+        <div style="background:linear-gradient(135deg, #FCE7F3, #FBCFE8); border-radius:12px; padding:14px;">
+            <div class="text-xs" style="color:#9D174D; font-weight:600;">🎯 함께 모으는 중</div>
+            <div style="font-weight:bold; margin-top:4px; color:#831843;">{{ pro_data.couple_share.shared_goal.title }}</div>
+            <div style="margin-top:8px;">
+                <div style="display:flex; justify-content:space-between; font-size:11px; color:#9D174D;">
+                    <span>{{ pro_data.couple_share.shared_goal.current|won_short }} / {{ pro_data.couple_share.shared_goal.target|won_short }}</span>
+                    <span>37%</span>
+                </div>
+                <div style="height:8px; background:white; border-radius:999px; margin-top:4px; overflow:hidden;">
+                    <div style="width:37%; height:100%; background:#EC4899;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 3. 주식 관리 AI -->
+<div class="pro-section mb-4">
+    <div class="pro-section-header">
+        <div class="pro-icon" style="background:linear-gradient(135deg, #10B981, #047857);">📈</div>
+        <div style="flex:1;">
+            <div class="pro-section-title">심층 주식 관리 AI</div>
+            <div class="pro-section-sub">AI가 분석하는 내 포트폴리오</div>
+        </div>
+        <span class="pro-badge">PRO</span>
+    </div>
+
+    <div class="card mt-4">
+        <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:14px;">
+            <div>
+                <div class="text-xs text-muted">총 자산</div>
+                <div style="font-size:22px; font-weight:bold;">{{ pro_data.stock_ai.portfolio_value|won }}</div>
+            </div>
+            <div style="background:#D1FAE5; color:#047857; padding:6px 12px; border-radius:999px; font-size:12px; font-weight:bold;">
+                ▲ +{{ pro_data.stock_ai.today_change_pct }}%
+            </div>
+        </div>
+
+        <!-- AI 추천 -->
+        <div style="background:linear-gradient(135deg, #ECFDF5, #D1FAE5); border-radius:12px; padding:12px; margin-bottom:12px;">
+            <div style="font-size:11px; color:#047857; font-weight:bold; letter-spacing:1px; margin-bottom:4px;">🤖 AI 포트폴리오 코치</div>
+            <div style="font-size:12px; color:#064E3B; line-height:1.5;">{{ pro_data.stock_ai.ai_recommendation }}</div>
+        </div>
+
+        <!-- 종목 리스트 -->
+        <div class="text-xs text-muted mb-3">관심 종목</div>
+        {% for stock in pro_data.stock_ai.watchlist %}
+        <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--gray-100);">
+            <div style="font-weight:500; font-size:13px;">{{ stock.name }}</div>
+            <div style="font-weight:bold; font-size:13px; color:{% if stock.change_pct > 0 %}#DC2626{% else %}#2563EB{% endif %};">
+                {% if stock.change_pct > 0 %}+{% endif %}{{ stock.change_pct }}%
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- 4. 프리미엄 챗봇 -->
+<div class="pro-section mb-4">
+    <div class="pro-section-header">
+        <div class="pro-icon" style="background:linear-gradient(135deg, #6366F1, #4338CA);">💬</div>
+        <div style="flex:1;">
+            <div class="pro-section-title">프리미엄 AI 챗봇</div>
+            <div class="pro-section-sub">무제한 대화 + 심층 분석</div>
+        </div>
+        <span class="pro-badge">PRO</span>
+    </div>
+
+    <div class="card mt-4">
+        {% for f in pro_data.premium_chatbot.features %}
+        <div style="display:flex; align-items:flex-start; gap:8px; padding:8px 0;">
+            <span style="color:var(--teal-600); font-weight:bold; flex-shrink:0;">✓</span>
+            <span style="font-size:13px; color:var(--gray-700);">{{ f }}</span>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- CTA -->
+<div class="card-dark" style="text-align:center; padding:24px 16px;">
+    <div style="font-size:24px;">👑</div>
+    <div style="font-size:16px; font-weight:bold; margin-top:8px;">7일 무료 체험 시작하기</div>
+    <div style="font-size:11px; opacity:0.85; margin-top:4px;">언제든 해지 가능 · 자동 결제 안 됨</div>
+    <button class="btn" style="background:linear-gradient(135deg, #FBBF24, #F59E0B); color:white; width:100%; margin-top:14px; padding:14px;">
+        무료로 시작하기
+    </button>
+</div>
+
+<div style="text-align:center; margin-top:14px; font-size:11px; color:var(--gray-500);">
+    💡 시연 화면입니다. 실제 결제는 발생하지 않아요
+</div>
+{% endblock %}

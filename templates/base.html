@@ -1,0 +1,86 @@
+{% load moneyfit_tags static %}<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#028090">
+    <title>{% block title %}MoneyFit{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+</head>
+<body>
+<div class="mobile-frame">
+    <header class="topbar">
+        <div class="topbar-row">
+            <div class="topbar-brand">
+                <div class="brand-icon">M</div>
+                <div>
+                    <div class="brand-name">MoneyFit</div>
+                    <div class="brand-tag">당신에게 딱 맞는 소비습관</div>
+                </div>
+            </div>
+            <div class="topbar-right">
+                {% if ai_available %}
+                <span class="badge badge-live">AI</span>
+                {% else %}
+                <span class="badge badge-disabled">AI ✕</span>
+                {% endif %}
+                <form method="post" action="{% url 'reset_demo' %}" style="display:inline">
+                    {% csrf_token %}
+                    <button type="submit" class="btn-reset" onclick="return confirm('데모 데이터를 초기화할까요?')" title="초기화">↻</button>
+                </form>
+            </div>
+        </div>
+    </header>
+
+    {% if messages %}
+    <div style="padding: 12px 16px 0;">
+        {% for message in messages %}<div class="msg">{{ message }}</div>{% endfor %}
+    </div>
+    {% endif %}
+
+    {% if not ai_available %}
+    <div class="api-warn-banner">
+        <strong>⚠ AI 서비스 사용 불가</strong>
+        <span>ANTHROPIC_API_KEY가 설정되지 않았어요. AI 기능(분석/가이드/챗봇)을 사용할 수 없습니다.</span>
+    </div>
+    {% endif %}
+
+    <main class="main">
+        {% block content %}{% endblock %}
+    </main>
+
+    <nav class="bottom-tabs">
+        {% with active=request.resolver_match.url_name %}
+        <a href="{% url 'dashboard' %}" class="tab-item {% if active == 'dashboard' %}active{% endif %}">
+            <span class="tab-icon">🏠</span>
+            <span class="tab-label">홈</span>
+        </a>
+        <a href="{% url 'analysis' %}" class="tab-item {% if active == 'analysis' or active == 'daily' %}active{% endif %}">
+            <span class="tab-icon">🧠</span>
+            <span class="tab-label">분석</span>
+        </a>
+        <a href="{% url 'quests' %}" class="tab-item {% if active == 'quests' or active == 'guide' or active == 'budget' %}active{% endif %}">
+            <span class="tab-icon">🏆</span>
+            <span class="tab-label">관리</span>
+        </a>
+        <a href="{% url 'pro' %}" class="tab-item {% if active == 'pro' %}active{% endif %}">
+            <span class="tab-icon">👑</span>
+            <span class="tab-label">PRO</span>
+        </a>
+        <a href="{% url 'api_demo' %}" class="tab-item {% if active == 'api_demo' %}active{% endif %}">
+            <span class="tab-icon">🔌</span>
+            <span class="tab-label">API</span>
+        </a>
+        {% endwith %}
+    </nav>
+
+    <!-- 플로팅 챗봇 버튼 (챗봇 페이지에서는 숨김) -->
+    {% if request.resolver_match.url_name != 'chatbot' %}
+    <a href="{% url 'chatbot' %}" class="fab-chat" title="AI 챗봇">
+        <span class="fab-icon">💬</span>
+        <span class="fab-pulse"></span>
+    </a>
+    {% endif %}
+</div>
+</body>
+</html>

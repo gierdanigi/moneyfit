@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% load moneyfit_tags %}
+{% block title %}AI 분석 · MoneyFit{% endblock %}
+{% block content %}
+<div class="mb-4">
+    <span class="page-eyebrow">AI ANALYSIS</span>
+    <h1 class="page-title">AI 소비패턴 분석</h1>
+    <p class="page-desc">Claude AI가 60일치 데이터를 분석했어요</p>
+</div>
+
+<!-- 1. AI 진단 -->
+<div class="card-dark mb-4">
+    <div class="ai-diagnosis">
+        <div class="ai-icon">🧠</div>
+        <div style="flex:1; min-width:0;">
+            <div class="ai-diag-eyebrow">AI DIAGNOSIS</div>
+            <div class="ai-diag-text">{{ analysis.diagnosis }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- 2. 소비 MBTI -->
+<div class="mbti-card mb-5">
+    <div class="mbti-eyebrow">CONSUMER TYPE</div>
+    <div style="display:flex; align-items:flex-start; gap:12px; margin-top:6px;">
+        <div style="font-size:42px; line-height:1;">{{ consumer_type.emoji }}</div>
+        <div style="flex:1;">
+            <div class="mbti-type">{{ consumer_type.code }}</div>
+            <div class="mbti-name">{{ consumer_type.name }}</div>
+        </div>
+    </div>
+    <div class="mbti-desc">{{ consumer_type.desc }}</div>
+    <div class="mbti-traits">
+        {% for trait in consumer_type.traits %}
+        <span class="mbti-trait">{{ trait }}</span>
+        {% endfor %}
+    </div>
+    <!-- 4축 점수 -->
+    <div style="margin-top:14px; padding-top:14px; border-top:1px solid rgba(255,255,255,0.2);">
+        {% for axis_key, axis in consumer_type.scores.items %}
+        <div style="margin-bottom:10px;">
+            <div style="display:flex; justify-content:space-between; font-size:10px; margin-bottom:4px; opacity:0.9;">
+                <span>{{ axis.left }} {{ axis.left_pct }}%</span>
+                <span>{{ axis.right }} {{ axis.right_pct }}%</span>
+            </div>
+            <div style="height:5px; background:rgba(255,255,255,0.2); border-radius:999px; overflow:hidden;">
+                <div style="height:100%; background:white; width:{{ axis.right_pct }}%;"></div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- 3. 카테고리별 TOP 5 -->
+<h2 class="section-title">카테고리별 지출 TOP 5</h2>
+<div class="card mb-5">
+    {% for cat in analysis.top_categories %}
+    <div class="cat-row">
+        <div class="cat-header">
+            <div class="cat-left">
+                <div class="cat-rank">{{ forloop.counter }}</div>
+                <span class="cat-name">{{ cat.name }}</span>
+            </div>
+            <div>
+                <div class="cat-amount">{{ cat.amount|won_short }}</div>
+                <div class="cat-pct">{{ cat.percentage }}%</div>
+            </div>
+        </div>
+        <div class="progress thin">
+            <div class="progress-fill" style="width: {{ cat.percentage }}%"></div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- 4. 시간대별 소비 패턴 -->
+<h2 class="section-title">⏰ 시간대별 소비 패턴</h2>
+<div class="card mb-5">
+    <p class="text-xs text-muted mb-3">{{ time_pattern.message }}</p>
+    <div class="time-pattern">
+        <div class="time-bars">
+            {% for bar in time_pattern.bars %}
+            <div class="time-bar-col">
+                <div class="time-bar {% if bar.is_peak %}peak{% endif %} {% if bar.is_danger %}danger{% endif %}" style="height: {{ bar.height_pct }}%;"></div>
+                <div class="time-label">{{ bar.label }}</div>
+            </div>
+            {% endfor %}
+        </div>
+        <div style="display:flex; gap:12px; margin-top:12px; font-size:10px; flex-wrap:wrap;">
+            <span style="display:inline-flex; align-items:center; gap:4px;"><span style="display:inline-block; width:8px; height:8px; background:var(--teal-600); border-radius:2px;"></span>일반</span>
+            <span style="display:inline-flex; align-items:center; gap:4px;"><span style="display:inline-block; width:8px; height:8px; background:var(--amber-500); border-radius:2px;"></span>피크</span>
+            <span style="display:inline-flex; align-items:center; gap:4px;"><span style="display:inline-block; width:8px; height:8px; background:var(--red-500); border-radius:2px;"></span>야간(위험)</span>
+        </div>
+    </div>
+</div>
+
+<!-- 5. 지난달 대비 증감 -->
+<h2 class="section-title">📊 지난 달 대비</h2>
+<div class="card mb-5">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; padding-bottom:14px; border-bottom:1px solid var(--gray-100);">
+        <div>
+            <div class="text-xs text-muted">이번 달 총 지출</div>
+            <div style="font-size:18px; font-weight:bold;">{{ month_compare.this_month_total|won_short }}</div>
+        </div>
+        <div class="text-right">
+            <div class="text-xs text-muted">지난 달</div>
+            <div style="font-size:13px; color: var(--gray-500);">{{ month_compare.last_month_total|won_short }}</div>
+            <div class="compare-pct {% if month_compare.total_diff_pct > 0 %}up{% else %}down{% endif %}" style="margin-top:2px; font-size:13px;">
+                {% if month_compare.total_diff_pct > 0 %}▲ +{% else %}▼ {% endif %}{{ month_compare.total_diff_pct }}%
+            </div>
+        </div>
+    </div>
+    {% for row in month_compare.rows %}
+    <div class="compare-card" style="margin-bottom:8px;">
+        <div class="compare-info">
+            <div class="compare-label">{{ row.category }}</div>
+            <div class="compare-value">{{ row.this_amount|won_short }}</div>
+        </div>
+        <div class="compare-trend">
+            <div class="compare-pct {% if row.is_up %}up{% else %}down{% endif %}">
+                {% if row.is_up %}▲ +{% else %}▼ {% endif %}{{ row.diff_pct }}%
+            </div>
+            <div class="text-xs text-muted">vs {{ row.last_amount|won_short }}</div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="text-center text-muted text-xs" style="padding:12px 0;">비교할 데이터가 부족해요</div>
+    {% endfor %}
+</div>
+
+<!-- 6. 충동구매 의심 -->
+{% if analysis.impulse_warning %}
+<h2 class="section-title">⚠️ 충동구매 의심</h2>
+<div class="mb-5">
+    {% for warn in analysis.impulse_warning %}
+    <div class="warn-card">
+        <div class="warn-header">
+            <span class="warn-merchant">{{ warn.merchant }}</span>
+            <span class="warn-count">{{ warn.count }}회</span>
+        </div>
+        <div class="warn-amount">총 {{ warn.total|won }}</div>
+        <div class="warn-reason">{{ warn.reason }}</div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- 7. AI 인사이트 -->
+<h2 class="section-title">💡 AI 인사이트</h2>
+<div class="card mb-5">
+    {% for insight in analysis.insights %}
+    <div class="insight">
+        <div class="insight-num">{{ forloop.counter }}</div>
+        <p class="insight-text">{{ insight }}</p>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- 8. 절약 시뮬레이션 -->
+<h2 class="section-title">🎯 절약 시뮬레이션</h2>
+<div class="sim-card mb-5">
+    <div class="sim-eyebrow">IF YOU FOLLOW AI'S ADVICE</div>
+    <div class="sim-title">AI 추천대로 절약하면?</div>
+    <div class="sim-amount">{{ simulation.one_year_save|won }}</div>
+    <div class="sim-period">1년 후 예상 절약 금액 (월 {{ simulation.monthly_save|won_short }} × 12개월)</div>
+    {% if simulation.suggestions %}
+    <div class="sim-breakdown">
+        {% for sug in simulation.suggestions %}
+        <div class="sim-row">
+            <span>{{ sug.category }} · {{ sug.method }}</span>
+            <span class="sim-amt">월 -{{ sug.saving|won_short }}</span>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    <div style="margin-top:14px;">
+        <a href="{% url 'guide' %}" class="btn btn-amber btn-block" style="text-decoration:none;">절약 가이드 받기 →</a>
+    </div>
+</div>
+
+<div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <a href="{% url 'daily' %}" class="btn btn-secondary btn-block" style="flex:1; min-width:120px; text-decoration:none;">📅 일별 비교</a>
+    <a href="{% url 'quests' %}" class="btn btn-secondary btn-block" style="flex:1; min-width:120px; text-decoration:none;">🏆 퀘스트</a>
+    <a href="{% url 'budget' %}" class="btn btn-primary btn-block" style="flex:1; min-width:120px; text-decoration:none;">🎯 예산</a>
+</div>
+{% endblock %}

@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% load moneyfit_tags %}
+{% block title %}대시보드 · MoneyFit{% endblock %}
+{% block content %}
+<div class="mb-4">
+    <h1 class="page-title">{{ user.name }}님 👋</h1>
+    <p class="page-desc">오늘도 똑똑한 소비 습관을 만들어볼까요?</p>
+</div>
+
+<!-- 메인 잔액 카드 -->
+<div class="card-hero mb-4">
+    <div style="font-size:11px; opacity:0.8;">{{ account.bank_name }}</div>
+    <div style="font-size:11px; opacity:0.6; margin-bottom:14px;">{{ account.account_number }}</div>
+    <div style="font-size:28px; font-weight:bold;">{{ account.balance|won }}</div>
+    <div style="font-size:11px; opacity:0.8; margin-top:4px;">현재 잔액</div>
+</div>
+
+<!-- 통계 2x2 그리드 -->
+<div class="stat-grid-2">
+    <div class="stat-card">
+        <div class="stat-label">이번 달 지출</div>
+        <div class="stat-value">{{ monthly_expense|won_short }}</div>
+        <div class="stat-sub">{{ recent_txs|length }}건</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">이번 달 수입</div>
+        <div class="stat-value" style="color: var(--teal-600)">+{{ monthly_income|won_short }}</div>
+        <div class="stat-sub">급여 입금</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">진행 중 퀘스트</div>
+        <div class="stat-value" style="color: var(--amber-500)">{{ active_quests }}개</div>
+        <a href="{% url 'quests' %}" style="font-size:10px; color: var(--teal-700);">보러가기 →</a>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">예산 사용률</div>
+        {% if budget %}
+        <div class="stat-value" style="color: {% if budget_pct > 80 %}var(--red-500){% elif budget_pct > 60 %}var(--amber-500){% else %}var(--teal-600){% endif %}">{{ budget_pct }}%</div>
+        <div class="stat-sub">{{ budget.total_target|won_short }} 중</div>
+        {% else %}
+        <div class="stat-value text-muted">-</div>
+        <a href="{% url 'budget' %}" style="font-size:10px; color: var(--teal-700);">설정하기 →</a>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 예산 진행 막대 -->
+{% if budget %}
+<div class="card mb-4">
+    <div class="flex-between mb-3">
+        <div>
+            <div class="section-title" style="margin-bottom:2px;">이번 달 예산</div>
+            <p class="text-xs text-muted">{{ monthly_expense|won_short }} / {{ budget.total_target|won_short }}</p>
+        </div>
+        {% if budget_remaining %}
+        <div class="text-right">
+            <div class="text-xs text-muted">남은 예산</div>
+            <div style="font-weight:bold; color:var(--teal-700); font-size:13px;">{{ budget_remaining|won_short }}</div>
+        </div>
+        {% endif %}
+    </div>
+    <div class="progress">
+        <div class="progress-fill {% if budget_pct > 80 %}danger{% elif budget_pct > 60 %}warn{% endif %}" style="width: {% if budget_pct > 100 %}100{% else %}{{ budget_pct }}{% endif %}%"></div>
+    </div>
+</div>
+{% endif %}
+
+<!-- 최근 거래 -->
+<div class="card">
+    <div class="flex-between mb-3">
+        <div class="section-title" style="margin-bottom:0;">최근 거래</div>
+        <span class="text-xs text-muted">{{ recent_txs|length }}건</span>
+    </div>
+    <div class="tx-list">
+        {% for tx in recent_txs|slice:":10" %}
+        <div class="tx-item">
+            <div class="tx-left">
+                <div class="tx-icon">{{ tx.category|slice:":1" }}</div>
+                <div class="tx-info">
+                    <div class="tx-merchant">{{ tx.merchant }}</div>
+                    <div class="tx-meta">{{ tx.date|date:"m/d H:i" }} · {{ tx.category }}</div>
+                </div>
+            </div>
+            <div class="tx-amount {% if tx.tx_type == 'income' %}income{% endif %}">
+                {% if tx.tx_type == 'income' %}+{% endif %}{{ tx.amount|abs_val|won_short }}
+            </div>
+        </div>
+        {% empty %}
+        <div class="text-center text-muted" style="padding:24px 0;">거래내역이 없어요</div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

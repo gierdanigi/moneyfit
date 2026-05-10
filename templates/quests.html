@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% load moneyfit_tags %}
+{% block title %}퀘스트 · MoneyFit{% endblock %}
+{% block content %}
+<div class="mb-4">
+    <span class="page-eyebrow">QUESTS</span>
+    <h1 class="page-title">절약 퀘스트</h1>
+    <p class="page-desc">게임처럼 도전하고 리워드를 받아요 🎮</p>
+</div>
+
+<!-- 액션 버튼들 -->
+<div style="display:flex; gap:8px; margin-bottom:16px;">
+    <form method="post" action="{% url 'quest_generate' %}" style="flex:1;">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary btn-block">✨ AI 생성</button>
+    </form>
+    <button onclick="document.getElementById('createModal').classList.add('show')" class="btn btn-secondary" style="flex:1;">+ 직접 만들기</button>
+</div>
+
+<!-- 통계 -->
+<div class="q-stat-grid">
+    <div class="q-stat">
+        <div class="q-stat-label">진행 중</div>
+        <div class="q-stat-value" style="color:var(--teal-700);">{{ in_progress|length }}</div>
+    </div>
+    <div class="q-stat">
+        <div class="q-stat-label">완료</div>
+        <div class="q-stat-value" style="color:var(--teal-600);">{{ completed|length }}</div>
+    </div>
+    <div class="q-stat">
+        <div class="q-stat-label">포인트</div>
+        <div class="q-stat-value" style="color:var(--amber-500);">
+            {% if completed %}{% for q in completed %}{% if forloop.first %}{{ q.reward_points }}{% endif %}{% endfor %}{% else %}0{% endif %}P
+        </div>
+    </div>
+</div>
+
+<!-- 진행 중 퀘스트 -->
+<h2 class="section-title">진행 중인 퀘스트</h2>
+{% for q in in_progress %}
+<div class="quest-card">
+    <div class="quest-header">
+        <div style="flex:1; min-width:0;">
+            <div class="quest-meta">
+                {% if q.source == 'ai' %}
+                <span class="quest-tag tag-ai">AI 생성</span>
+                {% else %}
+                <span class="quest-tag tag-user">직접 생성</span>
+                {% endif %}
+                <span class="text-xs text-amber">{{ q.difficulty|stars }}</span>
+            </div>
+            <div class="quest-title">{{ q.title }}</div>
+            {% if q.description %}<div class="quest-desc">{{ q.description }}</div>{% endif %}
+        </div>
+        <div class="quest-reward">+{{ q.reward_points }}P</div>
+    </div>
+
+    {% if q.target_amount > 0 %}
+    <div>
+        <div class="quest-progress-meta">
+            <span>{{ q.current_amount|won_short }} / {{ q.target_amount|won_short }}</span>
+            <span>{{ q.progress_pct }}%</span>
+        </div>
+        <div class="progress thin">
+            <div class="progress-fill" style="width: {{ q.progress_pct }}%"></div>
+        </div>
+    </div>
+    {% else %}
+    <div class="text-xs text-muted">🎯 무지출 / 무사용 챌린지</div>
+    {% endif %}
+
+    <div class="quest-footer">
+        <span>~ {{ q.deadline|date:"Y.m.d" }}</span>
+        <div class="quest-actions">
+            <form method="post" action="{% url 'quest_complete' q.id %}">
+                {% csrf_token %}
+                <button type="submit" class="btn-link">완료</button>
+            </form>
+            <span class="divider-v">·</span>
+            <form method="post" action="{% url 'quest_delete' q.id %}">
+                {% csrf_token %}
+                <button type="submit" class="btn-link danger" onclick="return confirm('삭제할까요?')">삭제</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% empty %}
+<div class="card text-center" style="padding:32px 16px;">
+    <p class="text-muted text-sm" style="margin-bottom:8px;">진행 중인 퀘스트가 없어요</p>
+    <p class="text-xs text-muted">상단 <strong>'AI 생성'</strong> 버튼을 눌러보세요!</p>
+</div>
+{% endfor %}
+
+<!-- 완료된 퀘스트 -->
+{% if completed %}
+<h2 class="section-title" style="margin-top:24px;">🏆 완료한 퀘스트</h2>
+<div class="card">
+    {% for q in completed %}
+    <div class="tx-item">
+        <div class="tx-left">
+            <span style="font-size:18px;">✅</span>
+            <div class="tx-info">
+                <div class="tx-merchant">{{ q.title }}</div>
+                <div class="tx-meta">{{ q.created_at|date:"m/d" }} · {{ q.difficulty|stars }}</div>
+            </div>
+        </div>
+        <div class="text-amber font-bold text-sm">+{{ q.reward_points }}P</div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- 직접 만들기 모달 -->
+<div id="createModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <div class="modal-title">새 퀘스트 만들기</div>
+            <button class="modal-close" onclick="document.getElementById('createModal').classList.remove('show')">✕</button>
+        </div>
+        <form method="post" action="{% url 'quest_create' %}">
+            {% csrf_token %}
+            <div class="form-group">
+                <label class="form-label">퀘스트 제목 *</label>
+                <input type="text" name="title" required class="form-input" placeholder="예: 카페 일주일 끊기">
+            </div>
+            <div class="form-group">
+                <label class="form-label">설명 (선택)</label>
+                <textarea name="description" rows="2" class="form-textarea"></textarea>
+            </div>
+            <div class="form-group">
+                <label class="form-label">목표 한도 (원)</label>
+                <input type="number" name="target_amount" value="0" class="form-input">
+            </div>
+            <div class="form-group">
+                <label class="form-label">기간</label>
+                <select name="duration_days" class="form-select">
+                    <option value="7">7일 (주간)</option>
+                    <option value="14">14일</option>
+                    <option value="30">30일 (월간)</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">퀘스트 생성</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

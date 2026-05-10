@@ -1,0 +1,262 @@
+{% extends "base.html" %}
+{% load moneyfit_tags %}
+{% block title %}API 시연 · MoneyFit{% endblock %}
+{% block content %}
+<div class="mb-4">
+    <span class="page-eyebrow">DATA PIPELINE</span>
+    <h1 class="page-title">🔌 API 시연</h1>
+    <p class="page-desc">백엔드 → JSON → 프론트엔드 흐름</p>
+</div>
+
+<!-- 시연 흐름 안내 -->
+<div class="card-dark mb-4">
+    <div style="font-size:11px; color:#5EEAD4; font-weight:bold; letter-spacing:1.5px; margin-bottom:8px;">DATA FLOW</div>
+    <div style="font-size:13px; line-height:1.6;">
+        ① 오픈뱅킹 API에서 거래내역 받기 (Mock)<br>
+        ② 백엔드가 JSON으로 가공<br>
+        ③ <strong>AI가 카테고리 자동 분류</strong><br>
+        ④ 프론트엔드에서 시각화
+    </div>
+</div>
+
+<!-- Step 1: Raw 데이터 받기 -->
+<div class="card mb-4">
+    <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
+        <div style="width:24px; height:24px; border-radius:50%; background:var(--teal-700); color:white; font-size:12px; font-weight:bold; display:flex; align-items:center; justify-content:center;">1</div>
+        <div style="font-weight:bold; font-size:14px;">Raw 거래내역 받기</div>
+    </div>
+    <p class="text-xs text-muted mb-3">오픈뱅킹 API에서 받은 원본 데이터 (카테고리 미분류)</p>
+    <button id="btn-raw" class="btn btn-secondary btn-block">
+        📥 GET /api/transactions/unlabeled/
+    </button>
+    <div id="raw-result" style="display:none; margin-top:12px;"></div>
+</div>
+
+<!-- Step 2: AI 분류 -->
+<div class="card mb-4">
+    <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
+        <div style="width:24px; height:24px; border-radius:50%; background:var(--teal-700); color:white; font-size:12px; font-weight:bold; display:flex; align-items:center; justify-content:center;">2</div>
+        <div style="font-weight:bold; font-size:14px;">AI 카테고리 분류</div>
+    </div>
+    <p class="text-xs text-muted mb-3">가맹점명을 AI가 카테고리로 분류 (규칙 기반 + Claude AI 하이브리드)</p>
+    <button id="btn-classify" class="btn btn-primary btn-block" disabled>
+        🤖 POST /api/categorize/
+    </button>
+    <div id="classify-result" style="display:none; margin-top:12px;"></div>
+</div>
+
+<!-- Step 3: 결과 시각화 -->
+<div class="card mb-4">
+    <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
+        <div style="width:24px; height:24px; border-radius:50%; background:var(--teal-700); color:white; font-size:12px; font-weight:bold; display:flex; align-items:center; justify-content:center;">3</div>
+        <div style="font-weight:bold; font-size:14px;">분류 결과 시각화</div>
+    </div>
+    <p class="text-xs text-muted mb-3">분류된 데이터를 프론트엔드에서 카드 형태로 렌더링</p>
+    <div id="visualize-result" style="display:none;"></div>
+    <div id="visualize-placeholder" style="text-align:center; padding:24px; color:var(--gray-400); font-size:12px;">
+        위 단계를 진행해주세요 ↑
+    </div>
+</div>
+
+<!-- 추가 API 엔드포인트들 -->
+<div class="card">
+    <div class="section-title">📡 사용 가능한 API 엔드포인트</div>
+    <div class="api-list">
+        <div class="api-row" data-url="/api/transactions/raw/?limit=5">
+            <span class="api-method">GET</span>
+            <span class="api-path">/api/transactions/raw/</span>
+        </div>
+        <div class="api-row" data-url="/api/transactions/unlabeled/">
+            <span class="api-method">GET</span>
+            <span class="api-path">/api/transactions/unlabeled/</span>
+        </div>
+        <div class="api-row" data-url="/api/analysis/">
+            <span class="api-method">GET</span>
+            <span class="api-path">/api/analysis/</span>
+        </div>
+        <div class="api-row" data-url="/api/daily/">
+            <span class="api-method">GET</span>
+            <span class="api-path">/api/daily/</span>
+        </div>
+    </div>
+    <div id="api-output" style="display:none; margin-top:12px;"></div>
+</div>
+
+<style>
+.json-box {
+    background: #1F2937;
+    color: #D1D5DB;
+    padding: 12px;
+    border-radius: 8px;
+    font-family: 'Monaco', 'Menlo', monospace;
+    font-size: 10px;
+    line-height: 1.5;
+    max-height: 220px;
+    overflow: auto;
+    white-space: pre;
+}
+.json-box::-webkit-scrollbar { height: 6px; width: 6px; }
+.json-box::-webkit-scrollbar-thumb { background: #4B5563; border-radius: 3px; }
+.json-box .key { color: #93C5FD; }
+.json-box .str { color: #FCD34D; }
+.json-box .num { color: #6EE7B7; }
+.json-box .null-v { color: #F87171; font-style: italic; }
+.api-list { display: flex; flex-direction: column; gap: 6px; }
+.api-row {
+    display: flex; gap: 8px; align-items: center;
+    padding: 8px 10px;
+    background: var(--gray-50);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+.api-row:active { background: var(--teal-50); }
+.api-method {
+    background: var(--teal-700); color: white;
+    font-size: 10px; font-weight: bold;
+    padding: 2px 6px; border-radius: 4px;
+}
+.api-path { font-family: 'Monaco', monospace; font-size: 11px; color: var(--gray-700); }
+.tx-tag {
+    display: inline-block;
+    background: var(--teal-50); color: var(--teal-700);
+    padding: 2px 8px; border-radius: 999px;
+    font-size: 10px; font-weight: bold;
+}
+.loading {
+    display: inline-block; width: 12px; height: 12px;
+    border: 2px solid #fff; border-top-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+
+<script>
+let rawData = null;
+let categorizedData = null;
+
+// JSON 신택스 하이라이트
+function syntaxHighlight(json) {
+    if (typeof json !== 'string') json = JSON.stringify(json, null, 2);
+    json = json.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return json.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, function (match) {
+        let cls = 'num';
+        if (/^"/.test(match)) {
+            cls = /:$/.test(match) ? 'key' : 'str';
+        } else if (/true|false/.test(match)) {
+            cls = 'num';
+        } else if (/null/.test(match)) {
+            cls = 'null-v';
+        }
+        return '<span class="' + cls + '">' + match + '</span>';
+    });
+}
+
+// Step 1: Raw 데이터
+document.getElementById('btn-raw').addEventListener('click', async () => {
+    const btn = document.getElementById('btn-raw');
+    btn.innerHTML = '<span class="loading"></span> 받는 중...';
+    btn.disabled = true;
+
+    try {
+        const res = await fetch('/api/transactions/unlabeled/');
+        const json = await res.json();
+        rawData = json;
+
+        document.getElementById('raw-result').innerHTML = `
+            <div style="font-size:11px; color:var(--teal-600); margin-bottom:6px; font-weight:bold;">✅ ${json.count}건 수신 완료 · 카테고리 미분류</div>
+            <pre class="json-box">${syntaxHighlight(JSON.stringify(json.transactions.slice(0, 2), null, 2))}</pre>
+            <div style="font-size:10px; color:var(--gray-500); margin-top:6px;">↑ 처음 2건만 표시 (전체 ${json.count}건)</div>
+        `;
+        document.getElementById('raw-result').style.display = 'block';
+        document.getElementById('btn-classify').disabled = false;
+        btn.innerHTML = '✅ 받기 완료';
+        btn.classList.remove('btn-secondary');
+        btn.classList.add('btn-primary');
+    } catch (e) {
+        btn.innerHTML = '❌ 실패: ' + e.message;
+        btn.disabled = false;
+    }
+});
+
+// Step 2: AI 분류
+document.getElementById('btn-classify').addEventListener('click', async () => {
+    const btn = document.getElementById('btn-classify');
+    btn.innerHTML = '<span class="loading"></span> AI 분류 중...';
+    btn.disabled = true;
+
+    try {
+        const merchants = rawData.transactions.map(t => t.merchant_name);
+        const res = await fetch('/api/categorize/', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ merchants: merchants }),
+        });
+        const json = await res.json();
+        categorizedData = json.categorized;
+
+        // 카테고리별로 그룹화
+        const groups = {};
+        Object.entries(categorizedData).forEach(([m, c]) => {
+            if (!groups[c]) groups[c] = [];
+            groups[c].push(m);
+        });
+
+        let html = `<div style="font-size:11px; color:var(--teal-600); margin-bottom:8px; font-weight:bold;">✅ AI 분류 완료 (${json.ai_engine})</div>`;
+        html += '<pre class="json-box">' + syntaxHighlight(JSON.stringify(categorizedData, null, 2)) + '</pre>';
+        document.getElementById('classify-result').innerHTML = html;
+        document.getElementById('classify-result').style.display = 'block';
+
+        // Step 3 자동 시각화
+        let viz = '<div style="font-size:11px; color:var(--gray-500); margin-bottom:10px;">분류된 거래내역을 카드로 렌더링:</div>';
+        rawData.transactions.forEach(t => {
+            const cat = categorizedData[t.merchant_name] || '기타';
+            const amount = Math.abs(t.amount).toLocaleString();
+            const date = new Date(t.date);
+            const dateStr = `${date.getMonth()+1}/${date.getDate()}`;
+            viz += `
+                <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; background:white; border:1px solid var(--gray-100); border-radius:10px; margin-bottom:6px;">
+                    <div style="display:flex; align-items:center; gap:10px; min-width:0; flex:1;">
+                        <span class="tx-tag">${cat}</span>
+                        <div style="min-width:0;">
+                            <div style="font-weight:600; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${t.merchant_name}</div>
+                            <div style="font-size:10px; color:var(--gray-500);">${dateStr}</div>
+                        </div>
+                    </div>
+                    <div style="font-weight:bold; font-size:13px;">${amount}원</div>
+                </div>
+            `;
+        });
+        document.getElementById('visualize-result').innerHTML = viz;
+        document.getElementById('visualize-result').style.display = 'block';
+        document.getElementById('visualize-placeholder').style.display = 'none';
+
+        btn.innerHTML = '✅ 분류 완료';
+    } catch (e) {
+        btn.innerHTML = '❌ 실패: ' + e.message;
+        btn.disabled = false;
+    }
+});
+
+// 추가 API 엔드포인트 클릭
+document.querySelectorAll('.api-row').forEach(row => {
+    row.addEventListener('click', async () => {
+        const url = row.dataset.url;
+        const out = document.getElementById('api-output');
+        out.style.display = 'block';
+        out.innerHTML = '<div style="font-size:11px; color:var(--teal-600); margin-bottom:6px; font-weight:bold;"><span class="loading"></span> ' + url + ' 호출 중...</div>';
+        try {
+            const res = await fetch(url);
+            const json = await res.json();
+            out.innerHTML = `
+                <div style="font-size:11px; color:var(--teal-600); margin-bottom:6px; font-weight:bold;">✅ GET ${url}</div>
+                <pre class="json-box">${syntaxHighlight(JSON.stringify(json, null, 2))}</pre>
+            `;
+        } catch (e) {
+            out.innerHTML = '<div style="color:var(--red-500); font-size:11px;">❌ ' + e.message + '</div>';
+        }
+    });
+});
+</script>
+{% endblock %}

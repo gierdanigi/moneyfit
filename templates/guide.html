@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load moneyfit_tags %}
+{% block title %}절약 가이드 · MoneyFit{% endblock %}
+{% block content %}
+<div class="mb-4">
+    <span class="page-eyebrow">SAVING GUIDE</span>
+    <h1 class="page-title">AI 절약 가이드</h1>
+    <p class="page-desc">맞춤 절약 액션 5가지</p>
+</div>
+
+<!-- 인트로 -->
+<div class="card-hero mb-4">
+    <div style="display:flex; gap:8px; align-items:center; margin-bottom:8px;">
+        <span style="font-size:20px;">💡</span>
+        <span style="font-size:10px; color:#5EEAD4; font-weight:bold; letter-spacing:1.5px;">FOR YOU</span>
+    </div>
+    <div style="font-size:15px; font-weight:bold; line-height:1.5;">
+        {{ user.name }}님의 소비 패턴 분석<br>
+        실천하기 쉬운 절약 방법을 모았어요
+    </div>
+</div>
+
+<!-- 가이드 카드들 (세로 배열) -->
+{% for tip in tips %}
+<div class="tip-card">
+    <div class="tip-row">
+        <div class="tip-num">{{ forloop.counter }}</div>
+        <div style="flex:1; min-width:0;">
+            <div class="tip-title">{{ tip.title }}</div>
+            <div class="tip-action">{{ tip.action }}</div>
+            <div class="tip-saving">
+                <span class="tip-saving-label">예상 절약</span>
+                <span class="tip-saving-value">{{ tip.expected_saving }}</span>
+            </div>
+        </div>
+    </div>
+</div>
+{% empty %}
+<div class="card text-center text-muted" style="padding:32px 0;">
+    아직 분석할 데이터가 부족해요
+</div>
+{% endfor %}
+
+<!-- 다음 액션 -->
+<div class="amber-banner">
+    <div class="amber-banner-row">
+        <span style="font-size:20px;">🎯</span>
+        <div style="flex:1;">
+            <h3>실천이 어렵다면?</h3>
+            <p>절약 퀘스트로 게임처럼 도전해보세요!</p>
+            <a href="{% url 'quests' %}" class="btn btn-amber" style="text-decoration:none; padding:8px 14px; font-size:12px;">퀘스트 보러 가기 →</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

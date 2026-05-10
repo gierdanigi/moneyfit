@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% load moneyfit_tags %}
+{% block title %}일별 지출 · MoneyFit{% endblock %}
+{% block content %}
+<div class="mb-4">
+    <span class="page-eyebrow">DAILY SPENDING</span>
+    <h1 class="page-title">일별 지출 비교</h1>
+    <p class="page-desc">평소 대비 오늘 얼마나 썼는지 한눈에</p>
+</div>
+
+<!-- 카테고리 필터 -->
+<div class="cat-filter">
+    {% for c in daily.all_categories %}
+    <a href="?cat={{ c }}" class="cat-chip {% if c == daily.category_filter %}active{% endif %}" style="text-decoration:none;">{{ c }}</a>
+    {% endfor %}
+</div>
+
+<!-- 오늘 카드 -->
+<div class="today-card mb-4">
+    <div class="today-row">
+        <div>
+            <div class="today-label">오늘 지출 ({{ daily.category_filter }})</div>
+            <div class="today-amount">{{ daily.today_spent|won }}</div>
+        </div>
+        {% if daily.today_spent > 0 and daily.recent_30_avg > 0 %}
+        <div class="today-vs {% if daily.today_vs_avg_pct > 0 %}over{% else %}under{% endif %}">
+            평균 대비 {% if daily.today_vs_avg_pct > 0 %}+{% endif %}{{ daily.today_vs_avg_pct }}%
+        </div>
+        {% elif daily.today_spent == 0 %}
+        <div class="today-vs under">
+            🎉 무지출
+        </div>
+        {% endif %}
+    </div>
+    <div style="font-size:11px; opacity:0.8; margin-top:10px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.2);">
+        💡 일평균 {{ daily.recent_30_avg|won_short }} (최근 30일)
+    </div>
+</div>
+
+<!-- 14일 추이 차트 -->
+<div class="card mb-4">
+    <div class="flex-between mb-3">
+        <div class="section-title" style="margin-bottom:0;">최근 14일 추이</div>
+        <span class="text-xs text-muted">{{ daily.category_filter }}</span>
+    </div>
+    <div class="daily-chart">
+        {% for day in daily.recent_14_days %}
+        <div class="daily-col">
+            <div class="daily-bar-wrap">
+                <div class="daily-bar
+                    {% if forloop.last %}today
+                    {% elif day.is_above_avg %}above-avg
+                    {% elif day.is_weekend %}weekend
+                    {% endif %}"
+                    style="height: {{ day.height_pct }}%;"
+                    title="{{ day.label }}: {{ day.amount|won }}"></div>
+            </div>
+            <div class="daily-weekday">{{ day.weekday }}</div>
+            <div class="daily-label">{{ day.label }}</div>
+        </div>
+        {% endfor %}
+    </div>
+    <div class="chart-legend">
+        <span class="legend-item"><span class="legend-dot" style="background:var(--teal-600);"></span>평균 이하</span>
+        <span class="legend-item"><span class="legend-dot" style="background:var(--amber-500);"></span>평균 초과</span>
+        <span class="legend-item"><span class="legend-dot" style="background:var(--purple-500);"></span>주말</span>
+        <span class="legend-item"><span class="legend-dot" style="background:var(--teal-700);"></span>오늘</span>
+    </div>
+</div>
+
+<!-- 30일 평균 비교 -->
+<div class="card mb-4">
+    <div class="section-title">30일 평균 비교</div>
+    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-bottom:12px;">
+        <div style="background:var(--gray-50); border-radius:12px; padding:12px;">
+            <div class="text-xs text-muted">이전 30일</div>
+            <div style="font-size:16px; font-weight:bold; color:var(--gray-500); margin-top:4px;">{{ daily.prev_30_avg|won_short }}</div>
+            <div class="text-xs text-muted">/일</div>
+        </div>
+        <div style="background:var(--teal-50); border-radius:12px; padding:12px;">
+            <div class="text-xs text-muted">최근 30일</div>
+            <div style="font-size:16px; font-weight:bold; color:var(--teal-700); margin-top:4px;">{{ daily.recent_30_avg|won_short }}</div>
+            <div class="text-xs text-muted">/일</div>
+        </div>
+    </div>
+    <div style="text-align:center; padding:12px; background:{% if daily.change_pct > 10 %}var(--red-50){% elif daily.change_pct < -5 %}var(--teal-50){% else %}var(--gray-50){% endif %}; border-radius:12px;">
+        <span style="font-size:11px; color:var(--gray-600);">평균 변화율</span>
+        <div style="font-size:22px; font-weight:bold; color:{% if daily.change_pct > 0 %}var(--red-500){% elif daily.change_pct < 0 %}var(--teal-600){% else %}var(--gray-500){% endif %}; margin-top:4px;">
+            {% if daily.change_pct > 0 %}▲ +{% elif daily.change_pct < 0 %}▼ {% endif %}{{ daily.change_pct }}%
+        </div>
+    </div>
+</div>
+
+<!-- AI 코멘트 -->
+<div class="card-dark">
+    <div class="ai-diagnosis">
+        <div class="ai-icon">🤖</div>
+        <div style="flex:1; min-width:0;">
+            <div class="ai-diag-eyebrow">AI COMMENT</div>
+            <div class="ai-diag-text" style="font-size:13px;">{{ daily.ai_comment }}</div>
+        </div>
+    </div>
+    <a href="{% url 'chatbot' %}" class="btn" style="background:rgba(255,255,255,0.15); color:white; width:100%; margin-top:12px; text-decoration:none;">💬 AI에게 더 물어보기</a>
+</div>
+{% endblock %}
