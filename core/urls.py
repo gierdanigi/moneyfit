@@ -22,9 +22,6 @@ urlpatterns = [
     path("chat/", views.chatbot_view, name="chatbot"),
     path("chat/clear/", views.chatbot_clear, name="chatbot_clear"),
 
-    # === 시연 편의 ===
-    path("reset/", views.reset_demo, name="reset_demo"),
-
     # === REST API (JSON) ===
     path("api/transactions/raw/", api.api_transactions_raw, name="api_transactions_raw"),
     path("api/transactions/unlabeled/", api.api_transactions_unlabeled, name="api_transactions_unlabeled"),

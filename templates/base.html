@@ -24,10 +24,6 @@
                 {% else %}
                 <span class="badge badge-disabled">AI ✕</span>
                 {% endif %}
-                <form method="post" action="{% url 'reset_demo' %}" style="display:inline">
-                    {% csrf_token %}
-                    <button type="submit" class="btn-reset" onclick="return confirm('데모 데이터를 초기화할까요?')" title="초기화">↻</button>
-                </form>
             </div>
         </div>
     </header>

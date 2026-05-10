@@ -141,30 +141,83 @@ def _call_claude(prompt, max_tokens=1500, fast=False, parse_json=True):
 
 
 # ============================================================
-# 1. 소비패턴 분석
+# 1. 소비패턴 분석 (숫자는 코드로 계산, AI는 해석만)
 # ============================================================
 def analyze_spending_pattern(transactions):
+    """
+    하이브리드 방식:
+    - 숫자(카테고리 합계, 비율, 가맹점 빈도)는 Python 코드가 정확하게 계산
+    - AI는 진단 메시지와 인사이트만 생성 (숫자 직접 계산 X)
+    """
     summary = build_transaction_summary(transactions)
+    total = summary["total_expense"]
 
-    prompt = f"""당신은 친근한 톤의 개인 금융 분석가입니다.
-다음 60일치 소비 통계를 분석해서 JSON으로만 응답해주세요. 다른 설명 없이 JSON만.
+    # === 숫자는 코드로 정확하게 계산 ===
+    top_categories = []
+    for name, amount in summary["top_categories"]:
+        pct = round((amount / total) * 100, 1) if total else 0
+        top_categories.append({
+            "name": name,
+            "amount": amount,         # 정확한 숫자
+            "percentage": pct,        # 정확한 비율
+        })
 
-[데이터]
-- 총 지출: {summary['total_expense']:,}원
+    # 충동구매 의심: 60일간 5회 이상 결제한 가맹점 (쇼핑/배달 카테고리)
+    impulse_warning = []
+    for merchant, count in summary["frequent_merchants"]:
+        if count >= 5:
+            merchant_total = summary["merchant_totals"].get(merchant, 0)
+            impulse_warning.append({
+                "merchant": merchant,
+                "count": count,
+                "total": merchant_total,
+                "reason": f"60일간 {count}회 결제 — 반복 구매 패턴",
+            })
+    impulse_warning = impulse_warning[:3]
+
+    # === AI는 진단 한 줄 + 인사이트 4개만 생성 ===
+    # (숫자는 이미 계산해서 넘김 → AI가 다시 계산 안 함)
+    cat_str = ", ".join([f"{c['name']} {c['amount']:,}원({c['percentage']}%)" for c in top_categories])
+    impulse_str = ", ".join([f"{w['merchant']} {w['count']}회/{w['total']:,}원" for w in impulse_warning]) if impulse_warning else "없음"
+
+    prompt = f"""당신은 친근한 톤의 개인 금융 분석 코치입니다.
+아래는 사용자의 60일치 소비 데이터입니다. 이미 모든 숫자는 정확하게 계산되어 있습니다.
+당신은 **숫자를 직접 계산하지 말고**, 주어진 데이터를 해석하여 진단과 인사이트만 작성해주세요.
+
+[정확하게 계산된 데이터 — 그대로 사용]
+- 총 지출: {total:,}원 (60일간)
+- 월평균 지출: {total // 2:,}원
 - 거래 건수: {summary['tx_count']}건
-- 카테고리별: {summary['category_totals']}
-- 자주 가는 가맹점 TOP5: {summary['frequent_merchants']}
+- 카테고리 TOP: {cat_str}
+- 충동구매 의심: {impulse_str}
 - 야간(22-03시) 결제 비율: {summary['night_ratio']}%
-- 시간대별: {summary['time_buckets']}
+- 시간대별 지출: {summary['time_buckets']}
 
-응답 JSON 형식:
+[작성 규칙]
+1. 숫자를 인용할 때는 위 데이터의 정확한 값만 사용 (어림잡거나 반올림하지 말기)
+2. 따뜻하고 응원하는 톤 (절대 비난하지 않기)
+3. 구체적이고 실천 가능한 조언
+
+[JSON으로만 응답 — 다른 설명 없이]
 {{
-  "diagnosis": "한 줄 진단 (예: 60일간 OOO원 사용·야간 결제 OO%·충동 패턴 감지)",
-  "top_categories": [{{"name": "...", "amount": 숫자, "percentage": 숫자}}, ...최대 5개],
-  "impulse_warning": [{{"merchant": "...", "count": 숫자, "total": 숫자, "reason": "..."}}],
-  "insights": ["인사이트1", "인사이트2", "인사이트3", "인사이트4"]
+  "diagnosis": "한 줄 진단 (예: '60일간 {total:,}원 사용·야간 결제 {summary['night_ratio']}%·반복 결제 패턴 감지' 같은 형태)",
+  "insights": [
+    "인사이트1 (위 숫자를 정확히 인용)",
+    "인사이트2 (구체적 조언)",
+    "인사이트3 (실천 가능한 액션)",
+    "인사이트4 (응원의 메시지)"
+  ]
 }}"""
-    return _call_claude(prompt, max_tokens=2000)
+
+    ai_result = _call_claude(prompt, max_tokens=1500)
+
+    # AI 응답 + 코드로 계산한 정확한 숫자 결합
+    return {
+        "diagnosis": ai_result.get("diagnosis", f"60일간 {total:,}원 사용 · 야간 결제 {summary['night_ratio']}%"),
+        "top_categories": top_categories,           # 코드 계산값
+        "impulse_warning": impulse_warning,         # 코드 계산값
+        "insights": ai_result.get("insights", []),  # AI 생성값
+    }
 
 
 # ============================================================
@@ -384,23 +437,41 @@ def simulate_saving(transactions):
 
 
 # ============================================================
-# 6. 절약 가이드라인 (Claude API 필수)
+# 6. 절약 가이드라인 (숫자는 코드, AI는 액션 제안)
 # ============================================================
 def generate_saving_guide(user, transactions):
     summary = build_transaction_summary(transactions)
-    monthly_avg = summary["total_expense"] / 2
+    monthly_avg = int(summary["total_expense"] / 2)
+
+    # 카테고리별 월평균 정확한 계산
+    cat_monthly = {k: int(v / 2) for k, v in summary["category_totals"].items()}
+    cat_summary = "\n".join([f"  - {k}: 월 {v:,}원" for k, v in sorted(cat_monthly.items(), key=lambda x: -x[1])[:6]])
+
+    # 자주 가는 가맹점 (60일 기준)
+    merchant_summary = "\n".join([f"  - {m}: {c}회" for m, c in summary["frequent_merchants"][:5]])
 
     prompt = f"""당신은 친근한 절약 코치입니다.
-다음 사용자에게 실천 가능한 절약 가이드 5가지를 JSON으로만 응답해주세요.
+사용자의 정확한 소비 데이터를 보고 실천 가능한 절약 가이드 5가지를 JSON으로만 응답해주세요.
 
-[사용자 정보]
+[사용자 정보 — 정확한 숫자 그대로 사용]
 - 월수입: {user.monthly_income:,}원
-- 월평균 지출: {int(monthly_avg):,}원
-- 카테고리별 지출: {summary['category_totals']}
-- 자주 가는 가맹점: {summary['frequent_merchants']}
+- 월평균 총지출: {monthly_avg:,}원
+- 카테고리별 월평균:
+{cat_summary}
+- 자주 가는 가맹점 (60일):
+{merchant_summary}
 
-응답 JSON 형식:
-{{"tips": [{{"title": "...", "action": "구체적인 행동", "expected_saving": "월 X만원"}}, ...총 5개]}}"""
+[작성 규칙]
+1. 숫자 인용 시 위 데이터의 정확한 값만 사용 (어림잡지 말기)
+2. 'expected_saving'은 현실적으로 추정 (예: 카페 월 5만원 쓰면 → "월 2-3만원" 정도)
+3. action은 구체적이고 실천 가능한 행동
+4. 따뜻하고 응원하는 톤
+
+[JSON 형식 — 다른 설명 없이 JSON만]
+{{"tips": [
+  {{"title": "...", "action": "구체적 행동", "expected_saving": "월 X만원"}},
+  ...정확히 5개
+]}}"""
     return _call_claude(prompt, max_tokens=1500)
 
 
@@ -528,20 +599,50 @@ def chatbot_reply(user_message, transactions, user, history=None):
         )
 
     summary = build_transaction_summary(transactions)
-    monthly_avg = int(summary["total_expense"] / 2)
+    total_expense = summary["total_expense"]
+    monthly_avg = int(total_expense / 2)
+
+    # 카테고리별 60일 / 월평균 정확히 계산 (AI가 헷갈리지 않도록 명시)
+    cat_60d = summary["category_totals"]
+    cat_lines = []
+    for k, v in sorted(cat_60d.items(), key=lambda x: -x[1]):
+        cat_lines.append(f"  - {k}: 60일간 {v:,}원, 월평균 {v//2:,}원")
+    cat_summary = "\n".join(cat_lines)
+
+    # 가맹점별 60일 합계
+    merchant_lines = []
+    for m, c in summary["frequent_merchants"][:5]:
+        m_total = summary["merchant_totals"].get(m, 0)
+        merchant_lines.append(f"  - {m}: 60일간 {c}회, 합계 {m_total:,}원")
+    merchant_summary = "\n".join(merchant_lines)
 
     system_context = f"""당신은 친근한 개인 금융 코치 챗봇입니다.
 사용자의 소비 데이터를 보고 짧고 따뜻하게 한국어로 답변해주세요. 답변은 2~4문장 이내.
 
+[중요: 숫자 정확성]
+- 아래 데이터의 숫자를 정확하게 그대로 인용하세요
+- 절대 어림잡거나 반올림하거나 다시 계산하지 마세요
+- "약", "대략" 같은 표현 금지 — 정확한 값을 그대로 사용
+- 카테고리 합계 질문이면 "60일간"인지 "월평균"인지 명확히 구분
+
 [사용자 정보]
 - 이름: {user.name}
 - 월수입: {user.monthly_income:,}원
+- 60일 총지출: {total_expense:,}원
 - 월평균 지출: {monthly_avg:,}원
-- 카테고리별 60일 지출: {summary['category_totals']}
-- 자주 가는 가맹점 TOP5: {summary['frequent_merchants']}
 - 야간(22-03시) 결제 비율: {summary['night_ratio']}%
 
-이모지를 적절히 사용하고, 구체적인 숫자를 인용하면서 답변하세요."""
+[카테고리별 지출 — 이 숫자만 사용]
+{cat_summary}
+
+[자주 가는 가맹점 — 이 숫자만 사용]
+{merchant_summary}
+
+[답변 스타일]
+- 따뜻하고 응원하는 톤 (비난 금지)
+- 이모지 1-2개 적절히 사용
+- 구체적인 숫자 인용 시 위 데이터 그대로 (어림잡기 금지)
+"""
 
     try:
         import anthropic
